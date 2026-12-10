@@ -18,10 +18,12 @@ struct asSMessageInfo;
 class plAsStringFactory;
 class plAngelScriptInstance;
 
+using plAsAllocatorType = plHeapAllocator;
+
 #if PL_ENABLED(PL_COMPILE_FOR_DEVELOPMENT)
-using plAsAllocatorType = plAllocatorWithPolicy<plAllocPolicyHeap, plAllocatorTrackingMode::AllocationStats>;
+constexpr plAllocatorTrackingMode plAsAllocatorTracking = plAllocatorTrackingMode::AllocationStats;
 #else
-using plAsAllocatorType = plAllocatorWithPolicy<plAllocPolicyHeap, plAllocatorTrackingMode::Nothing>;
+constexpr plAllocatorTrackingMode plAsAllocatorTracking = plAllocatorTrackingMode::Nothing;
 #endif
 
 class PL_ANGELSCRIPTPLUGIN_DLL plAngelScriptEngineSingleton

@@ -92,7 +92,7 @@ plAngelScriptEngineSingleton* plAngelScriptEngineSingleton::GetOrCreate()
 
   if (g_pAsAllocator == nullptr)
   {
-    g_pAsAllocator = PL_DEFAULT_NEW(plAsAllocatorType, "AngelScript", plFoundation::GetDefaultAllocator());
+    g_pAsAllocator = PL_DEFAULT_NEW(plAsAllocatorType, "AngelScript", plFoundation::GetDefaultAllocator(), plAsAllocatorTracking);
     plThread::s_ThreadEvents.AddEventHandler(OnThreadEvent);
   }
 
