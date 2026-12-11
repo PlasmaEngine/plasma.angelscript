@@ -57,22 +57,22 @@ void plAngelScriptEngineSingleton::Register_Time()
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Now()", asFUNCTION(plTime::Now), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromNanoseconds(double fNanoSeconds)", asFUNCTION(plTime::MakeFromNanoseconds), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Nanoseconds(double fNanoSeconds)", asFUNCTION(plTime::Nanoseconds), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Nanoseconds(double fNanoSeconds)", asFUNCTION(plTime::MakeFromNanoseconds), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromMicroseconds(double fMicroSeconds)", asFUNCTION(plTime::MakeFromMicroseconds), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Microseconds(double fMicroSeconds)", asFUNCTION(plTime::Microseconds), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Microseconds(double fMicroSeconds)", asFUNCTION(plTime::MakeFromMicroseconds), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromMilliseconds(double fMilliSeconds)", asFUNCTION(plTime::MakeFromMilliseconds), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Milliseconds(double fMilliSeconds)", asFUNCTION(plTime::Milliseconds), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Milliseconds(double fMilliSeconds)", asFUNCTION(plTime::MakeFromMilliseconds), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromSeconds(double fSeconds)", asFUNCTION(plTime::MakeFromSeconds), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Seconds(double fSeconds)", asFUNCTION(plTime::Seconds), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Seconds(double fSeconds)", asFUNCTION(plTime::MakeFromSeconds), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromMinutes(double fMinutes)", asFUNCTION(plTime::MakeFromMinutes), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Minutes(double fMinutes)", asFUNCTION(plTime::Minutes), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Minutes(double fMinutes)", asFUNCTION(plTime::MakeFromMinutes), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeFromHours(double fHours)", asFUNCTION(plTime::MakeFromHours), asCALL_CDECL));
-    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Hours(double fHours)", asFUNCTION(plTime::Hours), asCALL_CDECL));
+    AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime Hours(double fHours)", asFUNCTION(plTime::MakeFromHours), asCALL_CDECL));
 
     AS_CHECK(m_pEngine->RegisterGlobalFunction("plTime MakeZero()", asFUNCTION(plTime::MakeZero), asCALL_CDECL));
 

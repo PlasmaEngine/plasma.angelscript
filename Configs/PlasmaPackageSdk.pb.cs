@@ -78,11 +78,13 @@ public static class PlasmaPackageSdk
     {
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "Engine"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Data", "Base"));
+        rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty", "PlasmaUI", "Code", "Base"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty", "PlasmaUI", "Code", "Core"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "EnginePlugins"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "EditorPlugins"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty"));
         // PlasmaUI's UiCore (plUiCore), which the GameUi headers include
+        rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty", "PlasmaUI", "Code", "Base"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty", "PlasmaUI", "Code", "Core"));
 
         // EditorFramework and EditorEngineProcessFramework live here, and the tools libraries

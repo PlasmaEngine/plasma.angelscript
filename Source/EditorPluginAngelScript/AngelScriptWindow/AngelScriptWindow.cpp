@@ -566,7 +566,7 @@ void plAngelScriptAssetDocumentWindow::OnEditTimer()
 {
   if (m_LastEdit > m_LastSave)
   {
-    if (plTime::Now() - m_LastSave > plTime::Seconds(0.5))
+    if (plTime::Now() - m_LastSave > plTime::MakeFromSeconds(0.5))
     {
       m_LastSave = plTime::Now();
       StoreInlineDocState();

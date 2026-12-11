@@ -531,7 +531,7 @@ plString plAngelScriptUtils::DefaultValueToString(const plVariant& value, plVari
       return s;
 
     case plVariantType::Time:
-      s.SetFormat("plTime::Seconds({})", value.Get<plTime>().GetSeconds());
+      s.SetFormat("plTime::MakeFromSeconds({})", value.Get<plTime>().GetSeconds());
       return s;
 
     case plVariantType::Transform:
