@@ -206,7 +206,7 @@ plResourceLoadDesc plAngelScriptResource::UpdateContent(plStreamReader* pStream)
 
     if (auto pFunc = pClassType->GetMethodByName(sFunctionName))
     {
-      plUniquePtr<plAngelScriptFunctionProperty> pFunctionProperty = PL_SCRIPT_NEW(plAngelScriptFunctionProperty, sFunctionName, pFunc);
+      plAllocatorUniquePtr<plAngelScriptFunctionProperty> pFunctionProperty = PL_SCRIPT_NEW(plAngelScriptFunctionProperty, sFunctionName, pFunc);
       functions.PushBack(std::move(pFunctionProperty));
     }
   }
@@ -240,7 +240,7 @@ void plAngelScriptResource::UpdateMemoryUsage(MemoryUsage& out_NewMemoryUsage)
   out_NewMemoryUsage.m_uiMemoryGPU = 0;
 }
 
-plUniquePtr<plScriptInstance> plAngelScriptResource::Instantiate(plReflectedClass& inout_owner, plWorld* pWorld) const
+plAllocatorUniquePtr<plScriptInstance> plAngelScriptResource::Instantiate(plReflectedClass& inout_owner, plWorld* pWorld) const
 {
   return PL_SCRIPT_NEW(plAngelScriptInstance, inout_owner, pWorld, m_pModule, m_sClassName);
 }
@@ -251,7 +251,7 @@ void plAngelScriptResource::FindMessageHandlers(const asITypeInfo* pClassType, p
 
   plStringBuilder sArgType;
 
-  plUniquePtr<plAngelScriptCustomAsMessageHandler> pAsMsgHandler;
+  plAllocatorUniquePtr<plAngelScriptCustomAsMessageHandler> pAsMsgHandler;
 
   for (plUInt32 i = 0; i < pClassType->GetMethodCount(); ++i)
   {
@@ -297,7 +297,7 @@ void plAngelScriptResource::FindMessageHandlers(const asITypeInfo* pClassType, p
       plScriptMessageDesc desc;
       desc.m_pType = pArgType;
 
-      plUniquePtr<plAngelScriptMessageHandler> pFunctionProperty = PL_SCRIPT_NEW(plAngelScriptMessageHandler, desc, pFunc);
+      plAllocatorUniquePtr<plAngelScriptMessageHandler> pFunctionProperty = PL_SCRIPT_NEW(plAngelScriptMessageHandler, desc, pFunc);
       inout_Handlers.PushBack(std::move(pFunctionProperty));
     }
 

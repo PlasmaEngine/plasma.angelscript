@@ -25,7 +25,7 @@ private:
   virtual plResourceLoadDesc UpdateContent(plStreamReader* pStream) override;
   virtual void UpdateMemoryUsage(MemoryUsage& out_NewMemoryUsage) override;
 
-  virtual plUniquePtr<plScriptInstance> Instantiate(plReflectedClass& inout_owner, plWorld* pWorld) const override;
+  virtual plAllocatorUniquePtr<plScriptInstance> Instantiate(plReflectedClass& inout_owner, plWorld* pWorld) const override;
 
   void FindMessageHandlers(const asITypeInfo* pClassType, plScriptRTTI::MessageHandlerList& inout_Handlers);
 
