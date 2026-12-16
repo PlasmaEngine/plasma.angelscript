@@ -3,7 +3,7 @@
 #include <AngelScriptPlugin/AngelScriptPluginDLL.h>
 
 #include <AngelScript/include/angelscript.h>
-#include <Foundation/Containers/Set.h>
+#include <Foundation/Containers/NodeSet.h>
 #include <Foundation/Strings/StringView.h>
 #include <Foundation/Threading/Mutex.h>
 
@@ -24,6 +24,7 @@ public:
 private:
   static plAsStringFactory* s_pFactory;
   plMutex m_Mutex;
-  plSet<plString> m_Strings;
-  plSet<plStringView> m_StringViews;
+  // Scripts keep pointers to these keys for as long as they run, so the sets must not move a key once it is in: plSet may.
+  plNodeSet<plString> m_Strings;
+  plNodeSet<plStringView> m_StringViews;
 };

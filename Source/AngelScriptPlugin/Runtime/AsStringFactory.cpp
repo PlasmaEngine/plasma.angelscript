@@ -19,7 +19,7 @@ const void* plAsStringFactory::GetStringConstant(const char* szData, asUINT leng
 {
   const plString str(plStringView(szData, length));
 
-  // we need to give out a pointer to a StringView that doesn't vanish
+  // The script keeps this pointer: the node sets keep each key where it is, and nothing is removed from them.
   PL_LOCK(m_Mutex);
   auto itStr = m_Strings.Insert(str);
   auto itView = m_StringViews.Insert(itStr.Key().GetView());
