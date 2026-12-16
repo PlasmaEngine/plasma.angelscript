@@ -56,12 +56,10 @@ public static class PlasmaPackageSdk
         return Path.Combine(Root, "Binaries", $"{context.Platform}_{context.Configuration}");
     }
 
-    /// \brief Whether the SDK's platform builds with an MSVC-style toolchain (import libraries) rather than a GCC-style
-    /// one (shared objects). Windows and the platforms built the same way leave import libraries next to their DLLs, so
-    /// the SDK's binaries answer it and new platforms need no list here.
+    /// \brief Whether the package builds with MSVC (import libraries, /FI) rather than clang (shared objects, -include).
     public static bool UsesMsvcToolchain(BuildContext context)
     {
-        return File.Exists(Path.Combine(SdkBinaryDirectory(context), "plFoundation.lib"));
+        return context.Platform == TargetPlatform.Windows;
     }
 
     /// \brief Where this package's own binaries go.
@@ -70,7 +68,18 @@ public static class PlasmaPackageSdk
     /// into the platform components, so a local build produces exactly the tree that gets published.
     public static string PackageBinaryDirectory(BuildContext context)
     {
-        return Path.Combine(context.ProjectRoot, "Bin", $"{context.Platform}_x64_{context.Configuration}");
+        return Path.Combine(context.ProjectRoot, "Bin", $"{context.Platform}_{ArchitectureName(context)}_{context.Configuration}");
+    }
+
+    /// \brief The architecture token of the Bin folder. Windows packages are x64 only; Android names the ABI it built.
+    public static string ArchitectureName(BuildContext context)
+    {
+        if (context.Platform != TargetPlatform.Android)
+        {
+            return "x64";
+        }
+
+        return context.Architecture == TargetArchitecture.X64 ? "x64" : "arm64";
     }
 
     /// \brief Include paths, defines and engine import libraries. Every package module needs this.
@@ -120,7 +129,12 @@ public static class PlasmaPackageSdk
             rules.PublicDefinitions.Add("BUILDSYSTEM_BUILDTYPE=\"Shipping\"");
         }
 
-        AddFeatureDefines(rules);
+        AddFeatureDefines(rules, context);
+
+        if (context.Platform == TargetPlatform.Android)
+        {
+            ConfigureAndroid(rules, context);
+        }
 
         AddImportLibrary(rules, context, "plFoundation");
         AddImportLibrary(rules, context, "plCore");
@@ -181,6 +195,39 @@ public static class PlasmaPackageSdk
         AddImportLibrary(rules, context, "plSharedPluginAssets");
     }
 
+    /// \brief The Android build of a runtime plugin: position-independent code for API level 29, linked against the
+    /// NDK's shared C++ runtime (libc++_shared.so), the one copy the engine libraries in the APK use as well. Public so
+    /// the third-party modules compiled into a plugin build for the same API level.
+    public static void ConfigureAndroid(ModuleRules rules, BuildContext context)
+    {
+        rules.PrivateDefinitions.Add("ANDROID");
+        rules.AdditionalCompilerFlags.Add("-fPIC");
+
+        // The last --target wins, so this overrides the toolchain's default API level.
+        var targetTriple = $"--target={AndroidTargetTriple(context)}{AndroidApiLevel}";
+        rules.AdditionalCompilerFlags.Add(targetTriple);
+        rules.AdditionalLinkerFlags.Add(targetTriple);
+
+        rules.AdditionalLinkerFlags.Add("-nostdlib++");
+        rules.AdditionalLinkerFlags.Add("-lc++_shared");
+
+        // Every symbol must resolve against the SDK's engine libraries, so an SDK without Binaries/Android_<config> fails the link.
+        rules.AdditionalLinkerFlags.Add("-Wl,--no-undefined");
+
+        // Google Play requires native libraries whose segments are aligned for 16 KB memory pages.
+        rules.AdditionalLinkerFlags.Add("-Wl,-z,max-page-size=16384");
+        rules.AdditionalLinkerFlags.Add("-Wl,-z,common-page-size=16384");
+    }
+
+    /// \brief The lowest Android version a package runs on, the same as the engine's minSdkVersion.
+    public const int AndroidApiLevel = 29;
+
+    /// \brief The clang target triple of an Android build, without the API level.
+    public static string AndroidTargetTriple(BuildContext context)
+    {
+        return context.Architecture == TargetArchitecture.X64 ? "x86_64-linux-android" : "aarch64-linux-android";
+    }
+
     /// \brief The module shape every package plugin shares: PCH, language level, export define.
     public static void ConfigurePackageModule(ModuleRules rules, BuildContext context, string sourceDirectory,
         string pchHeaderFile, string buildDefinition)
@@ -189,9 +236,10 @@ public static class PlasmaPackageSdk
         rules.SourceDirectory = sourceDirectory;
         rules.PCHUsage = PCHUsage.UseExplicitOrShared;
         rules.SharedPCHHeaderFile = pchHeaderFile;
-        // Force-includes the PCH: /FI for MSVC, -include for clang
-        string pchHeaderPath = Path.Combine(context.ProjectRoot, sourceDirectory, pchHeaderFile);
-        rules.AdditionalCompilerFlags.Add(context.Platform == TargetPlatform.Windows ? $"/FI\"{pchHeaderPath}\"" : $"-include \"{pchHeaderPath}\"");
+
+        // Force-includes the PCH: /FI for MSVC, -include for clang (the NDK rejects /FI).
+        var pchHeaderPath = Path.Combine(context.ProjectRoot, sourceDirectory, pchHeaderFile);
+        rules.AdditionalCompilerFlags.Add(UsesMsvcToolchain(context) ? $"/FI\"{pchHeaderPath}\"" : $"-include \"{pchHeaderPath}\"");
 
         rules.PublicIncludePaths.Add("..");
         rules.PrivateDefinitions.Add(buildDefinition);
@@ -215,17 +263,22 @@ public static class PlasmaPackageSdk
     ///
     /// TODO: the engine build should emit this next to its binaries and this method should read it.
     /// A hand-maintained copy drifts silently, and the failure mode is a crash in unrelated code.
-    private static void AddFeatureDefines(ModuleRules rules)
+    private static void AddFeatureDefines(ModuleRules rules, BuildContext context)
     {
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_ZSTD_SUPPORT");
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_ZLIB_SUPPORT");
-        rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_TRACY_SUPPORT");
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_ENET_SUPPORT");
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_LUA_SUPPORT");
-        rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_DUKTAPE_SUPPORT");
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_OZZ_SUPPORT");
-        rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_NRD_SUPPORT");
         rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_IMGUI_SUPPORT");
+
+        // Tracy, Duktape and NRD are Windows-only third-party modules; the engine on other platforms is built without them.
+        if (context.Platform == TargetPlatform.Windows)
+        {
+            rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_TRACY_SUPPORT");
+            rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_DUKTAPE_SUPPORT");
+            rules.PublicDefinitions.Add("BUILDSYSTEM_ENABLE_NRD_SUPPORT");
+        }
     }
 
     /// \brief Binds to another plugin shipped by this same package.
@@ -247,6 +300,10 @@ public static class PlasmaPackageSdk
         {
             rules.PrivateLibraries.Add(Path.Combine(PackageBinaryDirectory(context), outputName + ".lib"));
         }
+        else if (context.Platform == TargetPlatform.Android)
+        {
+            AddSharedObject(rules, Path.Combine(PackageBinaryDirectory(context), outputName + ".so"));
+        }
     }
 
     public static void AddImportLibrary(ModuleRules rules, BuildContext context, string outputName)
@@ -254,10 +311,31 @@ public static class PlasmaPackageSdk
         var library = Path.Combine(SdkBinaryDirectory(context),
             outputName + (UsesMsvcToolchain(context) ? ".lib" : context.Platform == TargetPlatform.Mac ? ".dylib" : ".so"));
 
-        if (File.Exists(library))
+        // An SDK that has not built a configuration has no import library for it. On Android a missing shared object
+        // fails the link instead, naming the library.
+        if (UsesMsvcToolchain(context))
+        {
+            if (File.Exists(library))
+            {
+                rules.PublicLibraries.Add(library);
+            }
+        }
+        else if (context.Platform == TargetPlatform.Android)
+        {
+            AddSharedObject(rules, library);
+        }
+        else if (File.Exists(library))
         {
             rules.PublicLibraries.Add(library);
         }
+    }
+
+    /// \brief Links a shared object by file name. The engine's .so files carry no SONAME, so linking one by full path
+    /// would record that build-machine path as the dependency; -l: records only the name the device loader resolves.
+    private static void AddSharedObject(ModuleRules rules, string library)
+    {
+        rules.AdditionalLinkerFlags.Add($"-L\"{Path.GetDirectoryName(library)}\"");
+        rules.AdditionalLinkerFlags.Add($"-l:{Path.GetFileName(library)}");
     }
 
     private static void AddSdkThirdPartyIncludePaths(ModuleRules rules)
