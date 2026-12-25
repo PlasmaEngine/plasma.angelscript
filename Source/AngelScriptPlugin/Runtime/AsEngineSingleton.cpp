@@ -132,6 +132,9 @@ plAngelScriptEngineSingleton::plAngelScriptEngineSingleton()
 
   Register_plAngelScriptClass();
 
+  // Only the registration above needs the snapshot. Its default values can have types of other plugins, which may be unloaded before this one.
+  m_BindingSnapshot.Clear();
+
   AddForbiddenType("plStringView");
   AddForbiddenType("plStringBuilder");
 
