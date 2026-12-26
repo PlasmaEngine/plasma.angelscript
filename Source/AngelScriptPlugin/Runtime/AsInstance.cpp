@@ -6,6 +6,7 @@
 #include <Core/Scripting/ScriptDiagnostic.h>
 #include <Core/World/GameObject.h>
 #include <AngelScriptPlugin/Runtime/AsInstance.h>
+#include <AngelScriptPlugin/Runtime/AsScriptObject.h>
 #include <AngelScriptPlugin/Utils/AngelScriptUtils.h>
 #include <Core/Scripting/ScriptComponent.h>
 
@@ -36,35 +37,28 @@ namespace
 plAngelScriptInstance::plAngelScriptInstance(plReflectedClass& inout_owner, plWorld* pWorld, asIScriptModule* pModule, const char* szObjectTypeName)
   : plScriptInstance(inout_owner, pWorld)
 {
-  PL_ASSERT_DEBUG(inout_owner.GetDynamicRTTI()->IsDerivedFrom<plComponent>(), "Invalid owner");
-
-  m_pOwnerComponent = static_cast<plScriptComponent*>(&inout_owner);
+  m_pOwnerComponent = plDynamicCast<plScriptComponent*>(&inout_owner);
+  if (m_pOwnerComponent == nullptr || pModule == nullptr)
+    return;
 
   auto pAsEngine = plAngelScriptEngineSingleton::GetSingleton();
 
   m_pContext = pAsEngine->GetEngine()->CreateContext();
-  AS_CHECK(m_pContext->SetExceptionCallback(asMETHOD(plAngelScriptInstance, ExceptionCallback), this, asCALL_THISCALL));
+  if (m_pContext == nullptr || m_pContext->SetExceptionCallback(asMETHOD(plAngelScriptInstance, ExceptionCallback), this, asCALL_THISCALL) < 0)
+  {
+    plLog::Error("Failed to create AngelScript context for '{}'", szObjectTypeName);
+    return;
+  }
   pAsEngine->AddInstance(this);
 
-  if (asITypeInfo* pClassType = pModule->GetTypeInfoByName(szObjectTypeName))
+  m_pObject = plAngelScriptObject::Create(m_pContext, pModule->GetTypeInfoByName(szObjectTypeName));
+  if (m_pObject == nullptr)
   {
-    if (auto pFactory = pClassType->GetFactoryByIndex(0))
-    {
-      AS_CHECK(m_pContext->Prepare(pFactory));
-      AS_CHECK(m_pContext->Execute());
-
-      m_pObject = (asIScriptObject*)m_pContext->GetReturnObject();
-
-      if (m_pObject)
-      {
-        m_pObject->AddRef();
-        m_pObject->SetUserData(this, plAsUserData::ScriptInstancePtr);
-        return;
-      }
-    }
+    plLog::Error("Failed to create AngelScript object of type '{}'", szObjectTypeName);
+    return;
   }
 
-  plLog::Error("Failed to create AngelScript object of type '{}'", szObjectTypeName);
+  m_pObject->SetUserData(this, plAsUserData::ScriptInstancePtr);
 }
 
 plAngelScriptInstance::~plAngelScriptInstance()
@@ -74,7 +68,7 @@ plAngelScriptInstance::~plAngelScriptInstance()
 
   if (m_pObject)
   {
-    m_pObject->Release();
+    plAngelScriptObject::DetachAndRelease(m_pObject);
     m_pObject = nullptr;
   }
 

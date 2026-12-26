@@ -3,6 +3,7 @@
 #include <AngelScript/include/angelscript.h>
 #include <AngelScriptPlugin/Runtime/AsEngineSingleton.h>
 #include <AngelScriptPlugin/Runtime/AsInstance.h>
+#include <AngelScriptPlugin/Runtime/AsScriptObject.h>
 #include <AngelScriptPlugin/Utils/AngelScriptUtils.h>
 #include <Core/Scripting/ScriptDiagnostic.h>
 #include <Foundation/Utilities/ConversionUtils.h>
@@ -212,12 +213,13 @@ void plAngelScriptDocumentContext::SyncExposedParameters()
   const asITypeInfo* pClassType = pModule->GetTypeInfoByName(m_sClass);
 
   asIScriptContext* pContext = pModule->GetEngine()->CreateContext();
+  if (pContext == nullptr)
+    return;
   PL_SCOPE_EXIT(pContext->Release());
 
-  AS_CHECK(pContext->Prepare(pClassType->GetFactoryByIndex(0)));
-  AS_CHECK(pContext->Execute());
-  asIScriptObject* pInstance = (asIScriptObject*)pContext->GetReturnObject();
-  pInstance->AddRef();
+  asIScriptObject* pInstance = plAngelScriptObject::Create(pContext, pClassType);
+  if (pInstance == nullptr)
+    return;
   PL_SCOPE_EXIT(pInstance->Release());
 
   plStringBuilder sTypeName;

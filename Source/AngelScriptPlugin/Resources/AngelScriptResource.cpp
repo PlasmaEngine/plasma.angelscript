@@ -5,6 +5,7 @@
 #include <AngelScriptPlugin/Runtime/AsEngineSingleton.h>
 #include <AngelScriptPlugin/Runtime/AsFunctionDispatch.h>
 #include <AngelScriptPlugin/Runtime/AsInstance.h>
+#include <AngelScriptPlugin/Runtime/AsScriptObject.h>
 #include <AngelScriptPlugin/Utils/AngelScriptUtils.h>
 #include <Core/Scripting/ScriptAttributes.h>
 #include <Core/World/Component.h>
@@ -183,6 +184,12 @@ plResourceLoadDesc plAngelScriptResource::UpdateContent(plStreamReader* pStream)
   pAs->RegisterFormerNames(m_pModule, m_sScriptContent);
 
   const asITypeInfo* pClassType = m_pModule->GetTypeInfoByDecl(m_sClassName);
+  if (plAngelScriptObject::GetDefaultFactory(pClassType) == nullptr)
+  {
+    plLog::Error("Missing AngelScript class '{}' or its parameterless constructor.", m_sClassName);
+    SetReloadInfo("AngelScript", "A-FACTORY", "The script class or its parameterless constructor is missing.", true);
+    return ld;
+  }
 
   plScriptRTTI::FunctionList functions;
   plScriptRTTI::MessageHandlerList messageHandlers;
@@ -242,7 +249,11 @@ void plAngelScriptResource::UpdateMemoryUsage(MemoryUsage& out_NewMemoryUsage)
 
 plAllocatorUniquePtr<plScriptInstance> plAngelScriptResource::Instantiate(plReflectedClass& inout_owner, plWorld* pWorld) const
 {
-  return PL_SCRIPT_NEW(plAngelScriptInstance, inout_owner, pWorld, m_pModule, m_sClassName);
+  plAllocatorUniquePtr<plAngelScriptInstance> pInstance = PL_SCRIPT_NEW(plAngelScriptInstance, inout_owner, pWorld, m_pModule, m_sClassName);
+  if (pInstance->GetObject() == nullptr)
+    return nullptr;
+
+  return pInstance;
 }
 
 void plAngelScriptResource::FindMessageHandlers(const asITypeInfo* pClassType, plScriptRTTI::MessageHandlerList& inout_Handlers)
