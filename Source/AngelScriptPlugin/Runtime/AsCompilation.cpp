@@ -2,6 +2,9 @@
 
 #include <AngelScript/include/angelscript.h>
 #include <AngelScriptPlugin/Runtime/AsEngineSingleton.h>
+#include <AngelScriptPlugin/Runtime/AsLifecycle.h>
+#include <Core/Scripting/ScriptAttributes.h>
+#include <Core/World/Component.h>
 #include <Foundation/CodeUtils/Preprocessor.h>
 #include <Foundation/IO/FileSystem/FileReader.h>
 
@@ -252,21 +255,56 @@ asIScriptModule* plAngelScriptEngineSingleton::CompileModule(plStringView sModul
   if (pModule == nullptr)
     return nullptr;
 
+  if (ValidateScriptClass(pModule, sMainClass).Failed() || ValidateModule(pModule).Failed())
+  {
+    pModule->Discard();
+    return nullptr;
+  }
+
+  return pModule;
+}
+
+plResult plAngelScriptEngineSingleton::ValidateScriptClass(asIScriptModule* pModule, plStringView sMainClass) const
+{
   plStringBuilder tmp;
   const asITypeInfo* pClassType = pModule->GetTypeInfoByName(sMainClass.GetData(tmp));
 
   if (pClassType == nullptr)
   {
     plLog::Error("AngelScript code doesn't contain class '{}'", sMainClass);
-    return nullptr;
+    return PL_FAILURE;
   }
 
-  if (ValidateModule(pModule).Failed())
+  for (auto* pFunction : plGetStaticRTTI<plComponent>()->GetFunctions())
   {
-    return nullptr;
+    const auto* pHook = pFunction->GetAttributeByType<plScriptBaseClassFunctionAttribute>();
+    if (pHook == nullptr)
+      continue;
+
+    plStringBuilder sName = pFunction->GetPropertyName();
+    sName.TrimWordStart("Reflection_");
+    const bool bUpdate = pHook->GetIndex() == plComponent_ScriptBaseClassFunctions::Update;
+    const auto signature = plAngelScriptLifecycle::Check(*pClassType, sName, bUpdate);
+    if (signature == plAngelScriptLifecycle::Signature::Valid)
+      continue;
+
+    plStringBuilder sMessage;
+    sMessage.SetFormat("{} lifecycle method '{}::{}'. Expected one void {}(){}.",
+      signature == plAngelScriptLifecycle::Signature::Ambiguous ? "Overloaded" : "Invalid",
+      sMainClass, sName, sName, bUpdate ? " or void Update(plTime)" : "");
+    plLog::Error("{}", sMessage);
+    if (auto* pCollector = GetDiagnosticCollector())
+    {
+      auto& diag = pCollector->ExpandAndGetRef();
+      diag.m_sLanguage = "AngelScript";
+      diag.m_Severity = plScriptDiagnosticSeverity::Error;
+      diag.m_Origin = plScriptDiagnosticOrigin::Compile;
+      diag.m_sMessage = sMessage;
+    }
+    return PL_FAILURE;
   }
 
-  return pModule;
+  return PL_SUCCESS;
 }
 
 

@@ -47,6 +47,7 @@ public:
   asIScriptModule* SetModuleCode(plStringView sModuleName, plStringView sCode, bool bAddExternalSection);
   asIScriptModule* CompileModule(plStringView sModuleName, plStringView sMainClass, plStringView sRefFilePath, plStringView sCode, plStringBuilder* out_pProcessedCode, plSet<plString>* out_pDependencies);
   plResult ValidateModule(asIScriptModule* pModule) const;
+  plResult ValidateScriptClass(asIScriptModule* pModule, plStringView sMainClass) const;
 
   const plSet<plString>& GetNotRegistered() const { return m_NotRegistered; }
 

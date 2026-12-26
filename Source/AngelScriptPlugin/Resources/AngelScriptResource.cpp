@@ -160,6 +160,12 @@ plResourceLoadDesc plAngelScriptResource::UpdateContent(plStreamReader* pStream)
     else
     {
       m_pModule = plAngelScriptUtils::LoadFromByteCode(pAs->GetEngine(), sModuleID, bytecode);
+      // Older bytecode assets bypass CompileModule and its lifecycle validation.
+      if (m_pModule != nullptr && pAs->ValidateScriptClass(m_pModule, m_sClassName).Failed())
+      {
+        m_pModule->Discard();
+        m_pModule = nullptr;
+      }
     }
   }
 
