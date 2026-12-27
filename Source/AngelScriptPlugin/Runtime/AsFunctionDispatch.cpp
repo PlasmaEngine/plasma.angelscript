@@ -34,6 +34,13 @@ void plAngelScriptFunctionProperty::Execute(void* pInstance, plArrayPtr<plVarian
 {
   if (m_pAsFunction)
   {
+    if (m_pAsFunction->GetParamCount() != 0 &&
+        (m_pAsFunction->GetParamCount() != 1 || arguments.GetCount() != 1 || !arguments[0].IsA<plTime>()))
+    {
+      plLog::Error("AngelScript callback '{}' requires a single plTime argument.", m_pAsFunction->GetName());
+      return;
+    }
+
     auto pScriptInstance = static_cast<plAngelScriptInstance*>(pInstance);
     auto pContext = pScriptInstance->GetContext();
 
