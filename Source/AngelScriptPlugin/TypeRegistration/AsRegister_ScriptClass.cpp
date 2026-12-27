@@ -3,45 +3,25 @@
 #include <AngelScript/include/angelscript.h>
 #include <AngelScriptPlugin/Runtime/AsEngineSingleton.h>
 #include <AngelScriptPlugin/Runtime/AsInstance.h>
+#include <AngelScriptPlugin/Runtime/AsScriptObject.h>
 #include <Core/Scripting/ScriptComponent.h>
+
+static plScriptComponent* GetAngelScriptOwnerComponent(asIScriptObject* pSelf)
+{
+  auto* pInstance = plAngelScriptObject::GetInstanceAndRelease(pSelf);
+  return pInstance != nullptr ? pInstance->GetOwnerComponent() : nullptr;
+}
 
 static plGameObject* GetAngelScriptOwnerObject(asIScriptObject* pSelf)
 {
-  if (pSelf)
-  {
-    plAngelScriptInstance* pInstance = (plAngelScriptInstance*)pSelf->GetUserData(plAsUserData::ScriptInstancePtr);
-    pSelf->Release();
-
-    return pInstance->GetOwnerComponent()->GetOwner();
-  }
-
-  return nullptr;
+  auto* pComponent = GetAngelScriptOwnerComponent(pSelf);
+  return pComponent != nullptr ? pComponent->GetOwner() : nullptr;
 }
 
 static plWorld* GetAngelScriptOwnerWorld(asIScriptObject* pSelf)
 {
-  if (pSelf)
-  {
-    plAngelScriptInstance* pInstance = (plAngelScriptInstance*)pSelf->GetUserData(plAsUserData::ScriptInstancePtr);
-    pSelf->Release();
-
-    return pInstance->GetOwnerComponent()->GetWorld();
-  }
-
-  return nullptr;
-}
-
-static plScriptComponent* GetAngelScriptOwnerComponent(asIScriptObject* pSelf)
-{
-  if (pSelf)
-  {
-    plAngelScriptInstance* pInstance = (plAngelScriptInstance*)pSelf->GetUserData(plAsUserData::ScriptInstancePtr);
-    pSelf->Release();
-
-    return pInstance->GetOwnerComponent();
-  }
-
-  return nullptr;
+  auto* pComponent = GetAngelScriptOwnerComponent(pSelf);
+  return pComponent != nullptr ? pComponent->GetWorld() : nullptr;
 }
 
 
